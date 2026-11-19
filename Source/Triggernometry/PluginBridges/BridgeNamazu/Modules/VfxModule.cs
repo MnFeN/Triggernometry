@@ -61,9 +61,10 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("LockOn")]
         internal void CbLockOn(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("ActorVfx") == false) return; // ignored
             var (tgtAddress, vfxName, duration) = cmd.ParseArgs<IntPtr, string, double>((2, -1.0)); // 默认不移除
+            if (tgtAddress == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             CheckIfVfxNameTooShort(vfxName, "LockOn");
             var vfx = LockOnCreate(tgtAddress, vfxName);
             if (vfx == null) return;
@@ -75,9 +76,10 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("Channeling")]
         internal void CbChanneling(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("ActorVfx") == false) return; // ignored
             var (srcAddress, tgtAddress, vfxName, duration) = cmd.ParseArgs<IntPtr, IntPtr, string, double>((3, 3.0)); // 默认持续时间 3 秒
+            if (srcAddress == IntPtr.Zero || tgtAddress == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             CheckIfVfxNameTooShort(vfxName, "Channeling");
             var vfx = ChannelingCreate(srcAddress, tgtAddress, vfxName);
             if (vfx == null) return;
@@ -89,9 +91,10 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("CastVfx")]
         internal void CbCastVfx(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("ActorVfx") == false) return; // ignored
             var (srcAddress, vfxName, duration) = cmd.ParseArgs<IntPtr, string, double>((2, 3.0)); // 默认持续时间 3 秒
+            if (srcAddress == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             CheckIfVfxNameTooShort(vfxName, "CastVfx");
             var vfx = CastVfxCreate(srcAddress, vfxName);
             if (vfx == null) return;
@@ -103,9 +106,10 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("ActorVfx")]
         internal void CbActorVfx(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("ActorVfx") == false) return; // ignored
             var (srcAddress, tgtAddress, vfxName, duration) = cmd.ParseArgs<IntPtr, IntPtr, string, double>((3, 3.0)); // 默认持续时间 3 秒
+            if (srcAddress == IntPtr.Zero || tgtAddress == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             CheckIfVfxNameTooShort(vfxName, "ActorVfx");
             var vfx = ActorVfxCreate(srcAddress, tgtAddress, vfxName);
             if (vfx == null) return;

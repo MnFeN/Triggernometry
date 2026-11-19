@@ -43,27 +43,32 @@ public class LocalEntityModule : ModuleBase
 
     public int CreateBattleCharacter(int index = -1, byte param = 0)
     {
+        CheckIfAnyZeroPtr(CreateBattleCharacterFuncPtr, ClientObjectManagerPtr);
         return Plugin.Call<int>(CreateBattleCharacterFuncPtr, ClientObjectManagerPtr, index, param);
     }
 
     public IntPtr GetObjectByIndex(int idx)
     {
+        CheckIfAnyZeroPtr(GetObjectByIndexFuncPtr, ClientObjectManagerPtr);
         return Plugin.Call<IntPtr>(GetObjectByIndexFuncPtr, ClientObjectManagerPtr, (ushort)idx);
     }
 
     public IntPtr DeleteObjectByIndex(int idx, byte param)
     {
+        CheckIfAnyZeroPtr(DeleteObjectByIndexFuncPtr, ClientObjectManagerPtr);
         return Plugin.Call<IntPtr>(DeleteObjectByIndexFuncPtr, ClientObjectManagerPtr, (ushort)idx, param);
     }
 
     public IntPtr CopyFromCharacter(IntPtr targetPtr, IntPtr sourcePtr, CopyFlags flags)
     {
+        CheckIfAnyZeroPtr(CopyFromCharacterFuncPtr);
         var characterSetupContainerPtr = targetPtr + CharacterSetupContainerOffset();
         return Plugin.Call<IntPtr>(CopyFromCharacterFuncPtr, characterSetupContainerPtr, sourcePtr, (uint)flags);
     }
 
     public void SetupBNpc(IntPtr targetPtr, uint bNpcBaseId, uint bNpcNameId = 0)
     {
+        CheckIfAnyZeroPtr(SetupBNpcFuncPtr);
         var characterSetupContainerPtr = targetPtr + CharacterSetupContainerOffset();
         Plugin.Call(SetupBNpcFuncPtr, characterSetupContainerPtr, bNpcBaseId, bNpcNameId);
     }

@@ -122,6 +122,7 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
             var filter = XivEntityFilterEvaluator.CreateFilter(cmds[0]);
             foreach (IntPtr address in Entity.GetEntities().Where(filter).Select(e => e.Address))
             {
+                if (address == IntPtr.Zero) continue;
                 var strAddress = address.ToString();
                 var hexId = Memory.Read<uint>(address + IdOffset()).ToString("X8");
                 // 后续行是回调名称和参数，实体地址用 _address 替换
@@ -148,32 +149,36 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("SetDefaultPos")]
         internal void CbSetDefaultPos(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, x, y, z) = cmd.ParseArgs<IntPtr, float, float, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetDefaultPos(objectPtr, x, y, z);
         }
 
         [CallbackMethod("SetPos", tag: "Kairos")]
         internal void CbSetPos(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, x, y, z) = cmd.ParseArgs<IntPtr, float, float, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetPos(objectPtr, x, y, z);
         }
 
         [CallbackMethod("SetModelRelPos")]
         internal void CbSetModelRelPos(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, dx, dy, dz) = cmd.ParseArgs<IntPtr, float, float, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetModelRelPos(objectPtr, dx, dy, dz);
         }
 
         [CallbackMethod("Teleport", tag: "Kairos")]
         internal void CbTeleport(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var objectPtr = Triggernometry.FFXIV.Entity.GetMyself().Address;
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             var (x, y, z) = cmd.ParseArgs<float, float, float>();
             SetPos(objectPtr, x, y, z);
         }
@@ -181,42 +186,39 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("SetDefaultHeading")]
         internal void CbSetDefaultHeading(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, heading) = cmd.ParseArgs<IntPtr, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetDefaultHeading(objectPtr, heading);
         }
 
         [CallbackMethod("SetHeading")]
         internal void CbSetHeading(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, heading) = cmd.ParseArgs<IntPtr, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetHeading(objectPtr, heading);
         }
 
         [CallbackMethod("Target")]
         internal void CbTarget(string cmd)
         {
-            CheckBeforeExecution(cmd);
             (uint id, bool hard, bool soft) = cmd.ParseArgs<HexOrDecId, bool, bool>((1, true), (2, true));
-            IntPtr objectPtr = default;
-
-            if (id != HexOrDecId.Default)
-            {
-                var entity = Triggernometry.FFXIV.Entity.GetEntityByID(id);
-                if (entity.Exist)
-                    objectPtr = entity.Address;
-                else
-                    WarningLog($"[鲶鱼精邮差扩展] [Target] 未找到实体：0x{id:X8}");
-            }
+            if (id == 0 || id == HexOrDecId.Default) return;
+            var entity = Triggernometry.FFXIV.Entity.GetEntityByID(id);
+            var objectPtr = entity.Address;
+            if (!entity.Exist || objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             Target(objectPtr, hard, soft);
         }
 
         [CallbackMethod("SetModelStatus")]
         internal void CbSetModelStatus(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, modelStatus) = cmd.ParseArgs<IntPtr, int>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetModelStatus(objectPtr, modelStatus);
         }
 
@@ -224,9 +226,10 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("SetObjectScale")]
         internal void CbSetObjectScale(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("ObjectScale") == false) return; // ignored
             var (objectPtr, scale) = cmd.ParseArgs<IntPtr, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetObjectScale(objectPtr, scale);
         }
 
@@ -234,26 +237,29 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("ObjectScaling")]
         internal void CbObjectScaling(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("ObjectScale") == false) return; // ignored
             var (objectPtr, scaleX, scaleY, scaleZ) = cmd.ParseArgs<IntPtr, float, float?, float?>((2, null), (3, null));
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetObjectScaleTemp(objectPtr, scaleX, scaleY ?? scaleX, scaleZ ?? scaleX);
         }
 
         [CallbackMethod("SetOpacity")]
         internal void CbSetOpacity(string cmd)
         {
-            CheckBeforeExecution(cmd);
             if (GetConfig<bool>("Opacity") == false) return; // ignored
             var (objectPtr, opacity) = cmd.ParseArgs<IntPtr, float>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetOpacity(objectPtr, opacity);
         }
 
         [CallbackMethod("SetStatusLoopVfx")]
         internal void CbSetStatusLoopVfx(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, vfxId) = cmd.ParseArgs<IntPtr, ushort>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetStatusLoopVfx(objectPtr, vfxId);
             ReDraw(objectPtr);
         }
@@ -261,40 +267,45 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
         [CallbackMethod("Redraw")]
         internal void CbRedraw(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var objectPtr = cmd.ParseData<IntPtr>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             ReDraw(objectPtr);
         }
 
         [CallbackMethod("SetHighlightColor")]
         internal void CbSetHighlightColor(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, color) = cmd.ParseArgs<IntPtr, byte>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             SetHighlightColor(objectPtr, color);
         }
 
         [CallbackMethod("RemoveStatus")]
         internal void CbRemoveStatus(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, statusId) = cmd.ParseArgs<IntPtr, ushort>();
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             RemoveStatus(objectPtr, statusId);
         }
 
         [CallbackMethod("EObjAnimation")]
         internal void CbEObjAnimation(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, animationId, slotMask, context) = cmd.ParseArgs<IntPtr, ushort, ushort, long>((3, 0L));
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             EObjAnimation(objectPtr, animationId, slotMask, context);
         }
 
         [CallbackMethod("PlayActionTimeline")]
         internal void CbPlayActionTimeline(string cmd)
         {
-            CheckBeforeExecution(cmd);
             var (objectPtr, timelineId, a3, a4) = cmd.ParseArgs<IntPtr, ushort, long, bool>((2, 0L), (3, false));
+            if (objectPtr == IntPtr.Zero) return;
+            CheckBeforeExecution(cmd);
             PlayActionTimeline(objectPtr, timelineId, a3, a4);
         }
 
