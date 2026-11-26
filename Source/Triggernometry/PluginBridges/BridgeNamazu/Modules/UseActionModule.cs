@@ -28,7 +28,11 @@ namespace Triggernometry.PluginBridges.BridgeNamazu.Modules
 
                 ActionManagerPtr = Scanner.TryScan(
                     "48 8D 0D * * * * F3 0F 10 13", nameof(ActionManagerPtr));
+
                 // https://github.com/zfxsquare/PostNamazuFra/blob/main/PostNamazu/Actions/Tp.cs
+            // FFCS: CalculateAreaTargetingTargetState
+            // 可以从 FFCS 的 GetGroundPositionForCursor 反查：
+            // 找到它调用的第一个子函数（从相机发射线取点），当前只有两个直接调用者，一个是已知的 FFCS 入口，另一个是此函数
                 MouseToWorldPtr = Scanner.TryScan(
                     "4C 8B DC 49 89 5B ?? 49 89 6B ?? 49 89 73 ?? 57 48 81 EC ?? ?? ?? ?? 33 C0", nameof(MouseToWorldPtr));
             };
