@@ -347,6 +347,11 @@ namespace Triggernometry.Core
             [XmlAttribute]
             public SubstitutionScopeEnum Scope { get; set; }
 
+            /// <summary> Disabled substitutions stay in the list but are skipped. Only written to the config when false. </summary>
+            [XmlAttribute]
+            [DefaultValue(true)]
+            public bool Enabled { get; set; } = true;
+
             /// <summary> Treat SearchFor as a regular expression. Only written to the config when true. </summary>
             [XmlAttribute]
             [DefaultValue(false)]
@@ -394,7 +399,7 @@ namespace Triggernometry.Core
         {
             foreach (Substitution rep in Substitutions)
             {
-                if ((rep.Scope & scope) == scope)
+                if (rep.Enabled && (rep.Scope & scope) == scope)
                 {
                     input = rep.Replace(input);
                 }

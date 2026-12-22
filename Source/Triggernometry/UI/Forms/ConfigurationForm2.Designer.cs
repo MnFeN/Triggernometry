@@ -257,6 +257,7 @@
             this.btnConstRemove = new System.Windows.Forms.ToolStripButton();
             this.tabSubs = new System.Windows.Forms.TabPage();
             this.dgvSubstitutions = new Triggernometry.UI.CustomControls.DataGridViewEx();
+            this.colSubEnabled = new System.Windows.Forms.DataGridViewCheckBoxColumn();
             this.colSubSearchFor = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colSubReplaceWith = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colSubScope = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -3932,6 +3933,7 @@
             this.dgvSubstitutions.AllowUserToResizeRows = false;
             this.dgvSubstitutions.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvSubstitutions.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
+            this.colSubEnabled,
             this.colSubSearchFor,
             this.colSubReplaceWith,
             this.colSubScope});
@@ -3950,10 +3952,21 @@
             this.dgvSubstitutions.TabIndex = 2;
             this.dgvSubstitutions.TabStop = false;
             this.dgvSubstitutions.VirtualMode = true;
+            this.dgvSubstitutions.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvSubstitutions_CellClick);
+            this.dgvSubstitutions.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvSubstitutions_CellFormatting);
             this.dgvSubstitutions.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvSubstitutions_CellDoubleClick);
             this.dgvSubstitutions.CellValueNeeded += new System.Windows.Forms.DataGridViewCellValueEventHandler(this.dgvSubstitutions_CellValueNeeded);
             this.dgvSubstitutions.SelectionChanged += new System.EventHandler(this.dgvSubstitutions_SelectionChanged);
             this.dgvSubstitutions.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvSubstitutions_KeyDown);
+            // 
+            // colSubEnabled
+            // 
+            this.colSubEnabled.HeaderText = "On";
+            this.colSubEnabled.MinimumWidth = 6;
+            this.colSubEnabled.Name = "colSubEnabled";
+            this.colSubEnabled.ReadOnly = true;
+            this.colSubEnabled.Resizable = System.Windows.Forms.DataGridViewTriState.False;
+            this.colSubEnabled.Width = 45;
             // 
             // colSubSearchFor
             // 
@@ -5409,6 +5422,7 @@
         private System.Windows.Forms.Panel pnlExternalSoundWarning;
         private System.Windows.Forms.Label lblExternalSoundWarn;
         private CustomControls.DataGridViewEx dgvSubstitutions;
+        private System.Windows.Forms.DataGridViewCheckBoxColumn colSubEnabled;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubSearchFor;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubReplaceWith;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubScope;

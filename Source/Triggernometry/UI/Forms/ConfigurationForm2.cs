@@ -128,7 +128,8 @@ namespace Triggernometry.UI.Forms
                 SearchFor = sub.SearchFor,
                 ReplaceWith = sub.ReplaceWith,
                 Scope = sub.Scope,
-                IsRegex = sub.IsRegex
+                IsRegex = sub.IsRegex,
+                Enabled = sub.Enabled
             }).ToList();
             subs.Sort();
             dgvSubstitutions.RowCount = cfg.Substitutions.Count;
@@ -985,12 +986,15 @@ namespace Triggernometry.UI.Forms
             switch (e.ColumnIndex)
             {
                 case 0:
-                    e.Value = sub.IsRegex ? "[regex] " + sub.SearchFor : sub.SearchFor;
+                    e.Value = sub.Enabled;
                     break;
                 case 1:
-                    e.Value = sub.ReplaceWith;
+                    e.Value = sub.IsRegex ? "[regex] " + sub.SearchFor : sub.SearchFor;
                     break;
                 case 2:
+                    e.Value = sub.ReplaceWith;
+                    break;
+                case 3:
                     {
                         List<string> items = new List<string>();
                         if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup) == Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup)
@@ -1019,6 +1023,38 @@ namespace Triggernometry.UI.Forms
                         }
                     }
                     break;
+            }
+        }
+
+        private void ToggleSubstitutions(IEnumerable<int> rowIndexes)
+        {
+            List<Configuration.Substitution> targets = rowIndexes.Where(i => i >= 0 && i < subs.Count).Select(i => subs[i]).ToList();
+            if (targets.Count == 0)
+            {
+                return;
+            }
+            // Mixed selection: enable all first.
+            bool enable = targets.Any(sub => !sub.Enabled);
+            foreach (Configuration.Substitution sub in targets)
+            {
+                sub.Enabled = enable;
+            }
+            dgvSubstitutions.Invalidate();
+        }
+
+        private void dgvSubstitutions_CellClick(object sender, DataGridViewCellEventArgs e)
+        {
+            if (e.ColumnIndex == colSubEnabled.Index)
+            {
+                ToggleSubstitutions(new[] { e.RowIndex });
+            }
+        }
+
+        private void dgvSubstitutions_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
+        {
+            if (e.RowIndex >= 0 && e.RowIndex < subs.Count && !subs[e.RowIndex].Enabled)
+            {
+                e.CellStyle.ForeColor = SystemColors.GrayText;
             }
         }
 
@@ -1122,6 +1158,12 @@ namespace Triggernometry.UI.Forms
 
         private void dgvSubstitutions_KeyDown(object sender, KeyEventArgs e)
         {
+            if (e.KeyData == Keys.Space)
+            {
+                ToggleSubstitutions(dgvSubstitutions.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Index));
+                e.Handled = true;
+                return;
+            }
             if (e.KeyCode == Keys.Delete)
             {
                 if (btnSubRemove.Enabled == true)
@@ -1133,6 +1175,12 @@ namespace Triggernometry.UI.Forms
 
         private void dgvSubstitutions_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
+            if (e.ColumnIndex == colSubEnabled.Index)
+            {
+                // The second click of a fast double click only arrives here.
+                dgvSubstitutions_CellClick(sender, e);
+                return;
+            }
             if (e.RowIndex < 0) return;
             dgvSubstitutions.ClearSelection();
             dgvSubstitutions.Rows[e.RowIndex].Selected = true;

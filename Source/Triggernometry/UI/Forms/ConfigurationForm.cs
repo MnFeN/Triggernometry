@@ -129,7 +129,8 @@ namespace Triggernometry.UI.Forms
                 SearchFor = sub.SearchFor,
                 ReplaceWith = sub.ReplaceWith,
                 Scope = sub.Scope,
-                IsRegex = sub.IsRegex
+                IsRegex = sub.IsRegex,
+                Enabled = sub.Enabled
             }).ToList();
             subs.Sort();
             dgvSubstitutions.RowCount = cfg.Substitutions.Count;

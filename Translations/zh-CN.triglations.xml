@@ -348,6 +348,7 @@
     <TranslationEntry Key="ConfigurationForm2/colFeatureAllowLocal" Translation="本地触发器" />
     <TranslationEntry Key="ConfigurationForm2/colFeatureAllowRemote" Translation="远程触发器" />
     <TranslationEntry Key="ConfigurationForm2/colFeatureName" Translation="额外选项" />
+    <TranslationEntry Key="ConfigurationForm2/colSubEnabled" Translation="启用" />
     <TranslationEntry Key="ConfigurationForm2/colScalarName" Translation="名称" />
     <TranslationEntry Key="ConfigurationForm2/colScalarValue" Translation="值" />
     <TranslationEntry Key="ConfigurationForm2/colSubReplaceWith" Translation="替换为" />
