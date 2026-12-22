@@ -19,6 +19,17 @@ namespace Triggernometry.Core
             ChangeLanguage(null);
         }
         
+        /// <summary> Used until the user picks another language. </summary>
+        private const string DefaultStartupLanguage = "简体中文 (zh-CN)";
+
+        /// <summary> Restores the saved language; without a (still available) saved language, Chinese is used as before. </summary>
+        private void RestoreLanguage()
+        {
+            string saved = Config.Language;
+            bool available = !string.IsNullOrEmpty(saved) && I18n.RegisteredLanguages.ContainsKey(saved);
+            ChangeLanguage(available ? saved : DefaultStartupLanguage);
+        }
+
         internal void ChangeLanguage(string langname)
         {
             FilteredAddToLog(DebugLevelEnum.Info, I18n.Translate("internal/Plugin/langchange", "Changing language from '{0}' to '{1}'",
@@ -32,14 +43,8 @@ namespace Triggernometry.Core
                 ));
                 if (Config != null && I18n.CurrentLanguage != null)
                 {
-                    if (langname == null)
-                    {
-                        Config.Language = null;
-                    }
-                    else
-                    {
-                        Config.Language = I18n.CurrentLanguage.LanguageName;
-                    }
+                    // Also stored for English, so that it can be told apart from "never chosen" (null).
+                    Config.Language = I18n.CurrentLanguage.LanguageName;
                 }
             }
             else
