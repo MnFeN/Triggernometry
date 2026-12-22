@@ -311,15 +311,7 @@ namespace Triggernometry.Core
                 SetupDefaultSecurity();
                 AutofixConfiguration();
                 ServicePointManager.SecurityProtocol |= SecurityProtocolType.Tls12;
-                // start
-                /*
-                if (cfg.Language != null)
-                {
-                    ChangeLanguage(cfg.Language);
-                }
-                */
-                ChangeLanguage("简体中文 (zh-CN)");
-                // end
+                RestoreLanguage();
                 HandleVersionUpdate();
                 FixDuplicateFolderReferences(null, Config, null);
                 PluginBridges.BridgeFFXIV.cfg = Config;
