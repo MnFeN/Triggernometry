@@ -540,7 +540,7 @@ namespace Triggernometry.UI.Forms
             switch (e.ColumnIndex)
             {
                 case 0:
-                    e.Value = sub.IsRegex ? "[regex] " + sub.SearchFor : sub.SearchFor;
+                    e.Value = sub.SearchFor;
                     break;
                 case 1:
                     e.Value = sub.ReplaceWith;

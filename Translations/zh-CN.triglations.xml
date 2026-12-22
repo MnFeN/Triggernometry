@@ -290,6 +290,7 @@
     <TranslationEntry Key="ConfigurationForm2/btnSubAdd" Translation="添加替换项" />
     <TranslationEntry Key="ConfigurationForm2/btnSubEdit" Translation="编辑替换项" />
     <TranslationEntry Key="ConfigurationForm2/btnSubRemove" Translation="移除替换项" />
+    <TranslationEntry Key="ConfigurationForm2/btnSubSave" Translation="保存" />
     <TranslationEntry Key="ConfigurationForm2/btnSubstitutions" Translation="文本替换" />
     <TranslationEntry Key="ConfigurationForm2/btnTriggerTemplate" Translation="编辑触发器模板" />
     <TranslationEntry Key="ConfigurationForm2/btnUnlockSecurity" Translation=" 编辑需解锁此安全设置 " />
@@ -349,6 +350,7 @@
     <TranslationEntry Key="ConfigurationForm2/colFeatureAllowRemote" Translation="远程触发器" />
     <TranslationEntry Key="ConfigurationForm2/colFeatureName" Translation="额外选项" />
     <TranslationEntry Key="ConfigurationForm2/colSubEnabled" Translation="启用" />
+    <TranslationEntry Key="ConfigurationForm2/colSubRegex" Translation="正则" />
     <TranslationEntry Key="ConfigurationForm2/colScalarName" Translation="名称" />
     <TranslationEntry Key="ConfigurationForm2/colScalarValue" Translation="值" />
     <TranslationEntry Key="ConfigurationForm2/colSubReplaceWith" Translation="替换为" />
@@ -951,8 +953,10 @@
     <TranslationEntry Key="internal/ConfigurationForm/confirmsecurityunlock" Translation="确认解锁" />
     <TranslationEntry Key="internal/ConfigurationForm/securityunlockwarning" Translation="你正在修改触发器执行代码时允许访问的命名空间。&#xD;&#xA;&#xD;&#xA;此列表中的命名空间涉及更危险、更底层的操作。如果你导入运行了包含恶意脚本代码的触发器，可能会导致系统失常，或个人信息泄露。如果开启其中的设置，导入触发器时需要更加注重审查其中的脚本代码操作。&#xD;&#xA;&#xD;&#xA;你确定了解风险且要继续更改设置吗？" />
     <TranslationEntry Key="internal/ConfigurationForm/subsnone" Translation="无（不会被使用）" />
+    <TranslationEntry Key="internal/ConfigurationForm/subsfilterhint" Translation="点击筛选：全部 / 仅已勾选 / 仅未勾选" />
     <TranslationEntry Key="internal/ConfigurationForm/subsnumexpr" Translation="数值表达式" />
     <TranslationEntry Key="internal/ConfigurationForm/subsregexgroup" Translation="正则捕获组" />
+    <TranslationEntry Key="internal/ConfigurationForm/subsscopefilterhint" Translation="点击选择要显示的范围" />
     <TranslationEntry Key="internal/ConfigurationForm/subsstrexpr" Translation="文本表达式" />
     <TranslationEntry Key="internal/ConfigurationForm/substts" Translation="TTS 文本" />
     <TranslationEntry Key="internal/ConfigurationForm/tipShortcutCtrlShiftA" Translation="选中外面一层括号" />

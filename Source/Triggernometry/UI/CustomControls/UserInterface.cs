@@ -1838,7 +1838,7 @@ namespace Triggernometry.UI.CustomControls
             ClearAllVariables();
         }
 
-        private void saveConfigurationManuallyToolStripMenuItem_Click(object sender, EventArgs e)
+        internal void saveConfigurationManuallyToolStripMenuItem_Click(object sender, EventArgs e)
         {
             if (plug.configBroken == false)
             {

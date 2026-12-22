@@ -6,6 +6,7 @@ using System.Drawing;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using Triggernometry.Core;
 using Triggernometry.Core.Serialization;
@@ -23,6 +24,22 @@ namespace Triggernometry.UI.Forms
 
         internal RealPlugin plug;
         private List<Configuration.Substitution> subs = new List<Configuration.Substitution>();
+        // What the list shows: subs, filtered and sorted. The order in subs (= order of execution) is not affected.
+        private List<Configuration.Substitution> subsView = new List<Configuration.Substitution>();
+        private DataGridViewColumn subsSortColumn = null;
+        private bool subsSortDescending = false;
+        private bool? subsFilterEnabled = null;
+        private bool? subsFilterRegex = null;
+        private Configuration.Substitution.SubstitutionScopeEnum subsFilterScopes = 0;
+        private bool subsFilterNoScope = false;
+        private int subsHotClearColumn = -1;
+        private readonly Image subsClearIcon;
+        private const int SubsHeaderIconSize = 9;
+        private const int SubsHeaderButtonSize = 16;
+        // Button including the space around it.
+        private const int SubsHeaderSideWidth = 20;
+        private const int SubsHeaderTextMargin = 4;
+        private static readonly TextFormatFlags SubsHeaderTextFlags = TextFormatFlags.NoPadding | TextFormatFlags.SingleLine | TextFormatFlags.NoPrefix | TextFormatFlags.NoClipping;
         private Trigger template = new Trigger();
         private Dictionary<string, VariableScalar> consts = new Dictionary<string, VariableScalar>();
         private List<Tuple<DateTime, string>> teleHistory = new List<Tuple<DateTime, string>>();
@@ -30,6 +47,10 @@ namespace Triggernometry.UI.Forms
         public ConfigurationForm2()
         {
             InitializeComponent();
+            // Same icons as in the main window.
+            ComponentResourceManager mainResources = new ComponentResourceManager(typeof(UserInterface));
+            btnSubSave.Image = (Image)mainResources.GetObject("btnSaveConfig.Image");
+            subsClearIcon = (Image)mainResources.GetObject("btnRemoveTrigger.Image");
             foreach (Control c in pnlMenu.Controls)
             {
                 if (c is MenuButton)
@@ -51,6 +72,9 @@ namespace Triggernometry.UI.Forms
             lblTtsRepV.Tag = I18n.DoNotTranslate;
             btnUiFont.Tag = I18n.DoNotTranslate;
             RestoredSavedDimensions();
+            FitSubstitutionColumns();
+            dgvSubstitutions.FontChanged += (sender, e) => FitSubstitutionColumns();
+            Shown += (sender, e) => FitSubstitutionColumns();
             lblHeader.Text = btnStartup.Text;
             FormClosing += ConfigurationForm2_FormClosing;
             SetShortcutTooltips();
@@ -123,16 +147,9 @@ namespace Triggernometry.UI.Forms
             nudCacheRepoExpiry.Value = cfg.CacheRepoExpiry;
             nudCacheFileExpiry.Value = cfg.CacheFileExpiry;
             // Keep rule edits local until the configuration dialog is accepted.
-            subs = cfg.Substitutions.Select(sub => new Configuration.Substitution
-            {
-                SearchFor = sub.SearchFor,
-                ReplaceWith = sub.ReplaceWith,
-                Scope = sub.Scope,
-                IsRegex = sub.IsRegex,
-                Enabled = sub.Enabled
-            }).ToList();
+            subs = CopySubstitutions(cfg.Substitutions);
             subs.Sort();
-            dgvSubstitutions.RowCount = cfg.Substitutions.Count;
+            RefreshSubstitutionView();
             cbxAutosaveConfig.Checked = cfg.AutosaveEnabled;
             nudAutosaveMinutes.Value = cfg.AutosaveInterval;
             txtEndpoint.Text = cfg.HttpEndpoint;
@@ -978,57 +995,57 @@ namespace Triggernometry.UI.Forms
 
         private void dgvSubstitutions_CellValueNeeded(object sender, DataGridViewCellValueEventArgs e)
         {
-            if (e.RowIndex >= subs.Count)
+            if (e.RowIndex >= subsView.Count)
             {
                 return;
             }
-            Configuration.Substitution sub = subs.ElementAt(e.RowIndex);
+            Configuration.Substitution sub = subsView[e.RowIndex];
             switch (e.ColumnIndex)
             {
                 case 0:
                     e.Value = sub.Enabled;
                     break;
                 case 1:
-                    e.Value = sub.IsRegex ? "[regex] " + sub.SearchFor : sub.SearchFor;
+                    e.Value = sub.IsRegex;
                     break;
                 case 2:
-                    e.Value = sub.ReplaceWith;
+                    e.Value = sub.SearchFor;
                     break;
                 case 3:
-                    {
-                        List<string> items = new List<string>();
-                        if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup) == Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup)
-                        {
-                            items.Add(I18n.Translate("internal/ConfigurationForm/subsregexgroup", "capture groups"));
-                        }
-                        if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.NumericExpression) == Configuration.Substitution.SubstitutionScopeEnum.NumericExpression)
-                        {
-                            items.Add(I18n.Translate("internal/ConfigurationForm/subsnumexpr", "numeric expressions"));
-                        }
-                        if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.StringExpression) == Configuration.Substitution.SubstitutionScopeEnum.StringExpression)
-                        {
-                            items.Add(I18n.Translate("internal/ConfigurationForm/subsstrexpr", "string expressions"));
-                        }
-                        if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.TextToSpeech) == Configuration.Substitution.SubstitutionScopeEnum.TextToSpeech)
-                        {
-                            items.Add(I18n.Translate("internal/ConfigurationForm/substts", "text to speech"));
-                        }
-                        if (items.Count > 0)
-                        {
-                            e.Value = Capitalize(string.Join(", ", items));
-                        }
-                        else
-                        {
-                            e.Value = I18n.Translate("internal/ConfigurationForm/subsnone", "None (inactive)");
-                        }
-                    }
+                    e.Value = sub.ReplaceWith;
+                    break;
+                case 4:
+                    e.Value = DescribeScope(sub);
                     break;
             }
         }
 
+        /// <summary>
+        /// Fixed width with room for header text and button, so that the text is always shown in full.
+        /// Measured with the font that is actually drawn, which is only final once the form is shown.
+        /// </summary>
+        private void FitSubstitutionColumns()
+        {
+            int HeaderWidth(DataGridViewColumn column) => SubsHeaderSideWidth + SubsHeaderTextMargin + 2
+                + TextRenderer.MeasureText(column.HeaderText, column.HeaderCell.InheritedStyle.Font, Size.Empty, SubsHeaderTextFlags).Width;
+
+            DataGridViewColumn[] checkBoxColumns = { colSubEnabled, colSubRegex };
+            int width = checkBoxColumns.Max(HeaderWidth);
+            foreach (DataGridViewColumn column in checkBoxColumns)
+            {
+                column.ToolTipText = I18n.Translate("internal/ConfigurationForm/subsfilterhint", "Click to filter: all / ticked only / unticked only");
+                column.Width = width;
+            }
+            foreach (DataGridViewColumn column in new[] { colSubSearchFor, colSubReplaceWith, colSubScope })
+            {
+                column.MinimumWidth = HeaderWidth(column);
+            }
+            colSubScope.ToolTipText = I18n.Translate("internal/ConfigurationForm/subsscopefilterhint", "Click to choose which scopes are shown");
+        }
+
         private void ToggleSubstitutions(IEnumerable<int> rowIndexes)
         {
-            List<Configuration.Substitution> targets = rowIndexes.Where(i => i >= 0 && i < subs.Count).Select(i => subs[i]).ToList();
+            List<Configuration.Substitution> targets = rowIndexes.Where(i => i >= 0 && i < subsView.Count).Select(i => subsView[i]).ToList();
             if (targets.Count == 0)
             {
                 return;
@@ -1039,6 +1056,7 @@ namespace Triggernometry.UI.Forms
             {
                 sub.Enabled = enable;
             }
+            btnSubSave.Enabled = true;
             dgvSubstitutions.Invalidate();
         }
 
@@ -1048,14 +1066,312 @@ namespace Triggernometry.UI.Forms
             {
                 ToggleSubstitutions(new[] { e.RowIndex });
             }
+            else if (e.ColumnIndex == colSubRegex.Index && e.RowIndex >= 0 && e.RowIndex < subsView.Count)
+            {
+                ToggleSubstitutionRegex(subsView[e.RowIndex]);
+            }
+        }
+
+        private void ToggleSubstitutionRegex(Configuration.Substitution sub)
+        {
+            if (!sub.IsRegex)
+            {
+                try
+                {
+                    new Regex(sub.SearchFor);
+                }
+                catch (ArgumentException ex)
+                {
+                    MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                    return;
+                }
+            }
+            sub.IsRegex = !sub.IsRegex;
+            btnSubSave.Enabled = true;
+            dgvSubstitutions.Invalidate();
         }
 
         private void dgvSubstitutions_CellFormatting(object sender, DataGridViewCellFormattingEventArgs e)
         {
-            if (e.RowIndex >= 0 && e.RowIndex < subs.Count && !subs[e.RowIndex].Enabled)
+            if (e.RowIndex >= 0 && e.RowIndex < subsView.Count && !subsView[e.RowIndex].Enabled)
             {
                 e.CellStyle.ForeColor = SystemColors.GrayText;
             }
+        }
+
+        private string DescribeScope(Configuration.Substitution sub)
+        {
+            List<string> items = new List<string>();
+            if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup) == Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup)
+            {
+                items.Add(I18n.Translate("internal/ConfigurationForm/subsregexgroup", "capture groups"));
+            }
+            if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.NumericExpression) == Configuration.Substitution.SubstitutionScopeEnum.NumericExpression)
+            {
+                items.Add(I18n.Translate("internal/ConfigurationForm/subsnumexpr", "numeric expressions"));
+            }
+            if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.StringExpression) == Configuration.Substitution.SubstitutionScopeEnum.StringExpression)
+            {
+                items.Add(I18n.Translate("internal/ConfigurationForm/subsstrexpr", "string expressions"));
+            }
+            if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.TextToSpeech) == Configuration.Substitution.SubstitutionScopeEnum.TextToSpeech)
+            {
+                items.Add(I18n.Translate("internal/ConfigurationForm/substts", "text to speech"));
+            }
+            if (items.Count > 0)
+            {
+                return Capitalize(string.Join(", ", items));
+            }
+            else
+            {
+                return I18n.Translate("internal/ConfigurationForm/subsnone", "None (inactive)");
+            }
+        }
+
+        private static List<Configuration.Substitution> CopySubstitutions(IEnumerable<Configuration.Substitution> source)
+        {
+            return source.Select(sub => new Configuration.Substitution
+            {
+                SearchFor = sub.SearchFor,
+                ReplaceWith = sub.ReplaceWith,
+                Scope = sub.Scope,
+                IsRegex = sub.IsRegex,
+                Enabled = sub.Enabled
+            }).ToList();
+        }
+
+        /// <summary> Applies filter and sorting to the list and selects the given entry. </summary>
+        private void RefreshSubstitutionView(Configuration.Substitution selected = null)
+        {
+            if (selected != null && !MatchesSubstitutionFilter(selected))
+            {
+                // Never hide an entry that was just added or edited.
+                subsFilterEnabled = null;
+                subsFilterRegex = null;
+                ClearSubstitutionScopeFilter();
+            }
+            IEnumerable<Configuration.Substitution> view = subs.Where(MatchesSubstitutionFilter);
+            if (subsSortColumn != null)
+            {
+                Func<Configuration.Substitution, string> key = sub =>
+                    subsSortColumn == colSubSearchFor ? sub.SearchFor : sub.ReplaceWith;
+                view = subsSortDescending
+                    ? view.OrderByDescending(key, StringComparer.CurrentCultureIgnoreCase)
+                    : view.OrderBy(key, StringComparer.CurrentCultureIgnoreCase);
+            }
+            subsView = view.ToList();
+            dgvSubstitutions.ClearSelection();
+            dgvSubstitutions.RowCount = subsView.Count;
+            int index = selected == null ? -1 : subsView.IndexOf(selected);
+            if (index >= 0)
+            {
+                dgvSubstitutions.CurrentCell = dgvSubstitutions.Rows[index].Cells[0];
+                dgvSubstitutions.Rows[index].Selected = true;
+            }
+            dgvSubstitutions.Invalidate();
+        }
+
+        private bool MatchesSubstitutionFilter(Configuration.Substitution sub)
+        {
+            return (subsFilterEnabled == null || sub.Enabled == subsFilterEnabled)
+                && (subsFilterRegex == null || sub.IsRegex == subsFilterRegex)
+                && (!HasSubstitutionScopeFilter || (sub.Scope & subsFilterScopes) != 0 || (subsFilterNoScope && sub.Scope == 0));
+        }
+
+        private bool HasSubstitutionScopeFilter => subsFilterScopes != 0 || subsFilterNoScope;
+
+        private void ClearSubstitutionScopeFilter()
+        {
+            subsFilterScopes = 0;
+            subsFilterNoScope = false;
+        }
+
+        private bool IsSubstitutionHeaderActive(DataGridViewColumn column)
+        {
+            return column == colSubEnabled ? subsFilterEnabled != null
+                : column == colSubRegex ? subsFilterRegex != null
+                : column == colSubScope ? HasSubstitutionScopeFilter
+                : column == subsSortColumn;
+        }
+
+        /// <summary> all -> ticked only -> unticked only -> all </summary>
+        private static bool? NextFilter(bool? filter)
+        {
+            return filter == null ? true : filter == true ? false : (bool?)null;
+        }
+
+        private void dgvSubstitutions_ColumnHeaderMouseClick(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            if (e.Button != MouseButtons.Left)
+            {
+                return;
+            }
+            DataGridViewColumn column = dgvSubstitutions.Columns[e.ColumnIndex];
+            bool clear = IsOnSubstitutionClearButton(column, e.X);
+            if (column == colSubEnabled)
+            {
+                subsFilterEnabled = clear ? null : NextFilter(subsFilterEnabled);
+            }
+            else if (column == colSubRegex)
+            {
+                subsFilterRegex = clear ? null : NextFilter(subsFilterRegex);
+            }
+            else if (column == colSubScope)
+            {
+                if (!clear)
+                {
+                    ShowSubstitutionScopeMenu();
+                    return;
+                }
+                ClearSubstitutionScopeFilter();
+            }
+            else if (clear)
+            {
+                subsSortColumn = null;
+            }
+            else
+            {
+                subsSortDescending = column == subsSortColumn && !subsSortDescending;
+                subsSortColumn = column;
+            }
+            RefreshSubstitutionView();
+        }
+
+        /// <summary> Shows entries with at least one of the ticked scopes; nothing ticked = no filter. </summary>
+        private void ShowSubstitutionScopeMenu()
+        {
+            ContextMenuStrip menu = new ContextMenuStrip();
+            foreach (Configuration.Substitution.SubstitutionScopeEnum scope in Enum.GetValues(typeof(Configuration.Substitution.SubstitutionScopeEnum)))
+            {
+                AddSubstitutionScopeItem(menu, scope, (subsFilterScopes & scope) != 0, () => subsFilterScopes ^= scope);
+            }
+            AddSubstitutionScopeItem(menu, 0, subsFilterNoScope, () => subsFilterNoScope = !subsFilterNoScope);
+            // Stay open, so that several scopes can be ticked.
+            menu.Closing += (sender, e) => e.Cancel = e.CloseReason == ToolStripDropDownCloseReason.ItemClicked;
+            menu.Closed += (sender, e) => BeginInvoke(new System.Action(menu.Dispose));
+            Rectangle header = dgvSubstitutions.GetCellDisplayRectangle(colSubScope.Index, -1, true);
+            menu.Show(dgvSubstitutions, header.Left, header.Bottom);
+        }
+
+        private void AddSubstitutionScopeItem(ContextMenuStrip menu, Configuration.Substitution.SubstitutionScopeEnum scope, bool ticked, System.Action toggle)
+        {
+            ToolStripMenuItem item = new ToolStripMenuItem(DescribeScope(new Configuration.Substitution { Scope = scope }))
+            {
+                Checked = ticked,
+                CheckOnClick = true
+            };
+            item.Click += (sender, e) =>
+            {
+                toggle();
+                RefreshSubstitutionView();
+            };
+            menu.Items.Add(item);
+        }
+
+        private bool IsOnSubstitutionClearButton(DataGridViewColumn column, int x)
+        {
+            return IsSubstitutionHeaderActive(column) && x >= column.Width - SubsHeaderSideWidth;
+        }
+
+        private void SetSubstitutionHotClearButton(int columnIndex)
+        {
+            if (subsHotClearColumn == columnIndex)
+            {
+                return;
+            }
+            int previous = subsHotClearColumn;
+            subsHotClearColumn = columnIndex;
+            foreach (int index in new[] { previous, columnIndex })
+            {
+                if (index >= 0)
+                {
+                    dgvSubstitutions.InvalidateCell(index, -1);
+                }
+            }
+        }
+
+        private void dgvSubstitutions_CellMouseMove(object sender, DataGridViewCellMouseEventArgs e)
+        {
+            bool hot = e.RowIndex == -1 && e.ColumnIndex >= 0 && IsOnSubstitutionClearButton(dgvSubstitutions.Columns[e.ColumnIndex], e.X);
+            SetSubstitutionHotClearButton(hot ? e.ColumnIndex : -1);
+        }
+
+        private void dgvSubstitutions_CellMouseLeave(object sender, DataGridViewCellEventArgs e)
+        {
+            SetSubstitutionHotClearButton(-1);
+        }
+
+        /// <summary>
+        /// Header text on the left and, while filtered or sorted, a button with the filter / sort icon on the right.
+        /// Under the mouse the button becomes a red x; clicking it removes the filter / sorting of its column.
+        /// </summary>
+        private void dgvSubstitutions_CellPainting(object sender, DataGridViewCellPaintingEventArgs e)
+        {
+            if (e.RowIndex != -1 || e.ColumnIndex < 0)
+            {
+                return;
+            }
+            DataGridViewColumn column = dgvSubstitutions.Columns[e.ColumnIndex];
+            bool active = IsSubstitutionHeaderActive(column);
+            Rectangle bounds = e.CellBounds;
+            e.Paint(bounds, DataGridViewPaintParts.All & ~DataGridViewPaintParts.ContentForeground);
+
+            Size text = TextRenderer.MeasureText(e.Graphics, column.HeaderText, e.CellStyle.Font, Size.Empty, SubsHeaderTextFlags);
+            TextRenderer.DrawText(e.Graphics, column.HeaderText, e.CellStyle.Font,
+                new Point(bounds.Left + SubsHeaderTextMargin, bounds.Top + (bounds.Height - text.Height) / 2), e.CellStyle.ForeColor, SubsHeaderTextFlags);
+            if (active)
+            {
+                Rectangle button = new Rectangle(
+                    bounds.Right - SubsHeaderSideWidth + 1,
+                    bounds.Top + (bounds.Height - SubsHeaderButtonSize) / 2,
+                    SubsHeaderButtonSize, SubsHeaderButtonSize);
+                if (subsHotClearColumn == e.ColumnIndex)
+                {
+                    e.Graphics.DrawImage(subsClearIcon, button);
+                }
+                else
+                {
+                    ButtonRenderer.DrawButton(e.Graphics, button, System.Windows.Forms.VisualStyles.PushButtonState.Normal);
+                    int iconLeft = button.Left + (SubsHeaderButtonSize - SubsHeaderIconSize) / 2;
+                    int iconTop = button.Top + (SubsHeaderButtonSize - SubsHeaderIconSize) / 2;
+                    bool untickedOnly = column == colSubEnabled && subsFilterEnabled == false || column == colSubRegex && subsFilterRegex == false;
+                    Point[] icon = column == subsSortColumn ? SortArrow(iconLeft, iconTop, subsSortDescending) : Funnel(iconLeft, iconTop);
+                    if (!untickedOnly)
+                    {
+                        e.Graphics.FillPolygon(SystemBrushes.Highlight, icon);
+                    }
+                    e.Graphics.DrawPolygon(SystemPens.Highlight, icon);
+                }
+            }
+            e.Handled = true;
+        }
+
+        private static Point[] Funnel(int x, int y)
+        {
+            return new[]
+            {
+                new Point(x, y), new Point(x + 8, y), new Point(x + 5, y + 4),
+                new Point(x + 5, y + 8), new Point(x + 3, y + 8), new Point(x + 3, y + 4)
+            };
+        }
+
+        private static Point[] SortArrow(int x, int y, bool descending)
+        {
+            return descending
+                ? new[] { new Point(x, y + 2), new Point(x + 8, y + 2), new Point(x + 4, y + 6) }
+                : new[] { new Point(x, y + 6), new Point(x + 8, y + 6), new Point(x + 4, y + 2) };
+        }
+
+        private void btnSubSave_Click(object sender, EventArgs e)
+        {
+            lock (plug.Config)
+            {
+                // A copy, so that later edits still only apply when saved or accepted with OK.
+                plug.Config.Substitutions = CopySubstitutions(subs);
+            }
+            // Same as the save button of the main window, including its warning after a failed load.
+            plug.ui.saveConfigurationManuallyToolStripMenuItem_Click(this, e);
+            btnSubSave.Enabled = false;
         }
 
         private string Capitalize(string str)
@@ -1084,17 +1400,8 @@ namespace Triggernometry.UI.Forms
                     sf.SettingsToSubstitution(sub);
                     subs.Add(sub);
                     subs.Sort();
-                    dgvSubstitutions.RowCount = subs.Count;
-                    dgvSubstitutions.Refresh();
-                    for (int i = 0; i < subs.Count; i++)
-                    {
-                        if (subs[i].CompareTo(sub) == 0)
-                        {
-                            dgvSubstitutions.ClearSelection();
-                            dgvSubstitutions.Rows[i].Selected = true;
-                            break;
-                        }
-                    }
+                    btnSubSave.Enabled = true;
+                    RefreshSubstitutionView(sub);
                 }
             }
         }
@@ -1104,7 +1411,7 @@ namespace Triggernometry.UI.Forms
             using (Forms.SubstitutionForm sf = new Forms.SubstitutionForm())
             {
                 DataGridViewRow r = dgvSubstitutions.SelectedRows[0];
-                Configuration.Substitution sub = subs[r.Index];
+                Configuration.Substitution sub = subsView[r.Index];
                 sf.SettingsFromSubstitution(sub);
                 sf.Text = I18n.Translate("internal/UserInterface/editsubstitution", "Edit substitution '{0}'", sub.SearchFor);
                 sf.btnOk.Text = I18n.Translate("internal/UserInterface/savechanges", "Save changes");
@@ -1112,16 +1419,8 @@ namespace Triggernometry.UI.Forms
                 {
                     sf.SettingsToSubstitution(sub);
                     subs.Sort();
-                    dgvSubstitutions.Refresh();
-                    for (int i = 0; i < subs.Count; i++)
-                    {
-                        if (subs[i].CompareTo(sub) == 0)
-                        {
-                            dgvSubstitutions.ClearSelection();
-                            dgvSubstitutions.Rows[i].Selected = true;
-                            break;
-                        }
-                    }
+                    btnSubSave.Enabled = true;
+                    RefreshSubstitutionView(sub);
                 }
             }
         }
@@ -1143,15 +1442,14 @@ namespace Triggernometry.UI.Forms
                     List<Configuration.Substitution> toRem = new List<Configuration.Substitution>();
                     foreach (DataGridViewRow r in dgvSubstitutions.SelectedRows)
                     {
-                        toRem.Add(subs[r.Index]);
+                        toRem.Add(subsView[r.Index]);
                     }
                     foreach (Configuration.Substitution sub in toRem)
                     {
                         subs.Remove(sub);
                     }
-                    dgvSubstitutions.ClearSelection();
-                    dgvSubstitutions.RowCount = subs.Count;
-                    dgvSubstitutions.Refresh();
+                    btnSubSave.Enabled = true;
+                    RefreshSubstitutionView();
                     break;
             }
         }
@@ -1175,7 +1473,7 @@ namespace Triggernometry.UI.Forms
 
         private void dgvSubstitutions_CellDoubleClick(object sender, DataGridViewCellEventArgs e)
         {
-            if (e.ColumnIndex == colSubEnabled.Index)
+            if (e.ColumnIndex == colSubEnabled.Index || e.ColumnIndex == colSubRegex.Index)
             {
                 // The second click of a fast double click only arrives here.
                 dgvSubstitutions_CellClick(sender, e);

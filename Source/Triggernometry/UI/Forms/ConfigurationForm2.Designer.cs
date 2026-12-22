@@ -258,6 +258,7 @@
             this.tabSubs = new System.Windows.Forms.TabPage();
             this.dgvSubstitutions = new Triggernometry.UI.CustomControls.DataGridViewEx();
             this.colSubEnabled = new System.Windows.Forms.DataGridViewCheckBoxColumn();
+            this.colSubRegex = new System.Windows.Forms.DataGridViewCheckBoxColumn();
             this.colSubSearchFor = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colSubReplaceWith = new System.Windows.Forms.DataGridViewTextBoxColumn();
             this.colSubScope = new System.Windows.Forms.DataGridViewTextBoxColumn();
@@ -265,6 +266,7 @@
             this.btnSubAdd = new System.Windows.Forms.ToolStripButton();
             this.btnSubEdit = new System.Windows.Forms.ToolStripButton();
             this.btnSubRemove = new System.Windows.Forms.ToolStripButton();
+            this.btnSubSave = new System.Windows.Forms.ToolStripButton();
             this.tabGameSpecific = new System.Windows.Forms.TabPage();
             this.tbcGames = new System.Windows.Forms.TabControl();
             this.tabFFXIV = new System.Windows.Forms.TabPage();
@@ -3934,6 +3936,7 @@
             this.dgvSubstitutions.ColumnHeadersHeightSizeMode = System.Windows.Forms.DataGridViewColumnHeadersHeightSizeMode.AutoSize;
             this.dgvSubstitutions.Columns.AddRange(new System.Windows.Forms.DataGridViewColumn[] {
             this.colSubEnabled,
+            this.colSubRegex,
             this.colSubSearchFor,
             this.colSubReplaceWith,
             this.colSubScope});
@@ -3955,6 +3958,10 @@
             this.dgvSubstitutions.CellClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvSubstitutions_CellClick);
             this.dgvSubstitutions.CellFormatting += new System.Windows.Forms.DataGridViewCellFormattingEventHandler(this.dgvSubstitutions_CellFormatting);
             this.dgvSubstitutions.CellDoubleClick += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvSubstitutions_CellDoubleClick);
+            this.dgvSubstitutions.CellMouseLeave += new System.Windows.Forms.DataGridViewCellEventHandler(this.dgvSubstitutions_CellMouseLeave);
+            this.dgvSubstitutions.CellMouseMove += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dgvSubstitutions_CellMouseMove);
+            this.dgvSubstitutions.CellPainting += new System.Windows.Forms.DataGridViewCellPaintingEventHandler(this.dgvSubstitutions_CellPainting);
+            this.dgvSubstitutions.ColumnHeaderMouseClick += new System.Windows.Forms.DataGridViewCellMouseEventHandler(this.dgvSubstitutions_ColumnHeaderMouseClick);
             this.dgvSubstitutions.CellValueNeeded += new System.Windows.Forms.DataGridViewCellValueEventHandler(this.dgvSubstitutions_CellValueNeeded);
             this.dgvSubstitutions.SelectionChanged += new System.EventHandler(this.dgvSubstitutions_SelectionChanged);
             this.dgvSubstitutions.KeyDown += new System.Windows.Forms.KeyEventHandler(this.dgvSubstitutions_KeyDown);
@@ -3968,13 +3975,22 @@
             this.colSubEnabled.Resizable = System.Windows.Forms.DataGridViewTriState.False;
             this.colSubEnabled.Width = 45;
             // 
+            // colSubRegex
+            // 
+            this.colSubRegex.HeaderText = "Regex";
+            this.colSubRegex.MinimumWidth = 6;
+            this.colSubRegex.Name = "colSubRegex";
+            this.colSubRegex.ReadOnly = true;
+            this.colSubRegex.Resizable = System.Windows.Forms.DataGridViewTriState.False;
+            this.colSubRegex.Width = 55;
+            // 
             // colSubSearchFor
             // 
             this.colSubSearchFor.HeaderText = "Search for";
             this.colSubSearchFor.MinimumWidth = 6;
             this.colSubSearchFor.Name = "colSubSearchFor";
             this.colSubSearchFor.ReadOnly = true;
-            this.colSubSearchFor.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colSubSearchFor.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Programmatic;
             this.colSubSearchFor.Width = 150;
             // 
             // colSubReplaceWith
@@ -3983,7 +3999,7 @@
             this.colSubReplaceWith.MinimumWidth = 6;
             this.colSubReplaceWith.Name = "colSubReplaceWith";
             this.colSubReplaceWith.ReadOnly = true;
-            this.colSubReplaceWith.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colSubReplaceWith.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Programmatic;
             this.colSubReplaceWith.Width = 150;
             // 
             // colSubScope
@@ -3993,7 +4009,7 @@
             this.colSubScope.MinimumWidth = 6;
             this.colSubScope.Name = "colSubScope";
             this.colSubScope.ReadOnly = true;
-            this.colSubScope.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.NotSortable;
+            this.colSubScope.SortMode = System.Windows.Forms.DataGridViewColumnSortMode.Programmatic;
             // 
             // tlsSubstitutions
             // 
@@ -4002,7 +4018,8 @@
             this.tlsSubstitutions.Items.AddRange(new System.Windows.Forms.ToolStripItem[] {
             this.btnSubAdd,
             this.btnSubEdit,
-            this.btnSubRemove});
+            this.btnSubRemove,
+            this.btnSubSave});
             this.tlsSubstitutions.Location = new System.Drawing.Point(0, 0);
             this.tlsSubstitutions.Name = "tlsSubstitutions";
             this.tlsSubstitutions.Padding = new System.Windows.Forms.Padding(3, 2, 3, 2);
@@ -4040,6 +4057,15 @@
             this.btnSubRemove.Size = new System.Drawing.Size(192, 32);
             this.btnSubRemove.Text = "Remove substitution";
             this.btnSubRemove.Click += new System.EventHandler(this.btnSubRemove_Click);
+            // 
+            // btnSubSave
+            // 
+            this.btnSubSave.Enabled = false;
+            this.btnSubSave.ImageTransparentColor = System.Drawing.Color.Magenta;
+            this.btnSubSave.Name = "btnSubSave";
+            this.btnSubSave.Padding = new System.Windows.Forms.Padding(4);
+            this.btnSubSave.Text = "Save";
+            this.btnSubSave.Click += new System.EventHandler(this.btnSubSave_Click);
             // 
             // tabGameSpecific
             // 
@@ -5423,6 +5449,7 @@
         private System.Windows.Forms.Label lblExternalSoundWarn;
         private CustomControls.DataGridViewEx dgvSubstitutions;
         private System.Windows.Forms.DataGridViewCheckBoxColumn colSubEnabled;
+        private System.Windows.Forms.DataGridViewCheckBoxColumn colSubRegex;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubSearchFor;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubReplaceWith;
         private System.Windows.Forms.DataGridViewTextBoxColumn colSubScope;
@@ -5430,6 +5457,7 @@
         private System.Windows.Forms.ToolStripButton btnSubAdd;
         private System.Windows.Forms.ToolStripButton btnSubEdit;
         private System.Windows.Forms.ToolStripButton btnSubRemove;
+        private System.Windows.Forms.ToolStripButton btnSubSave;
         private System.Windows.Forms.ToolTip toolTipSettings;
         private System.Windows.Forms.ContextMenuStrip ctxStartupTrigger;
         private System.Windows.Forms.ToolStripMenuItem ctxClearSelection;
