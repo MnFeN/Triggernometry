@@ -35,6 +35,7 @@
             this.grpSubstitution = new System.Windows.Forms.GroupBox();
             this.tableSubstitution = new System.Windows.Forms.TableLayoutPanel();
             this.clbScope = new System.Windows.Forms.CheckedListBox();
+            this.chkIsRegex = new System.Windows.Forms.CheckBox();
             this.lblScope = new System.Windows.Forms.Label();
             this.txtReplaceWith = new System.Windows.Forms.TextBox();
             this.lblReplaceWith = new System.Windows.Forms.Label();
@@ -107,6 +108,7 @@
             this.tableSubstitution.ColumnStyles.Add(new System.Windows.Forms.ColumnStyle(System.Windows.Forms.SizeType.Percent, 100F));
             this.tableSubstitution.Controls.Add(this.clbScope, 1, 2);
             this.tableSubstitution.Controls.Add(this.lblScope, 0, 2);
+            this.tableSubstitution.Controls.Add(this.chkIsRegex, 1, 4);
             this.tableSubstitution.Controls.Add(this.txtReplaceWith, 1, 1);
             this.tableSubstitution.Controls.Add(this.lblReplaceWith, 0, 1);
             this.tableSubstitution.Controls.Add(this.lblSearchFor, 0, 0);
@@ -114,11 +116,12 @@
             this.tableSubstitution.Dock = System.Windows.Forms.DockStyle.Fill;
             this.tableSubstitution.Location = new System.Drawing.Point(10, 23);
             this.tableSubstitution.Name = "tableSubstitution";
-            this.tableSubstitution.RowCount = 4;
+            this.tableSubstitution.RowCount = 5;
             this.tableSubstitution.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableSubstitution.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableSubstitution.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableSubstitution.RowStyles.Add(new System.Windows.Forms.RowStyle(System.Windows.Forms.SizeType.Percent, 100F));
+            this.tableSubstitution.RowStyles.Add(new System.Windows.Forms.RowStyle());
             this.tableSubstitution.Size = new System.Drawing.Size(544, 163);
             this.tableSubstitution.TabIndex = 0;
             // 
@@ -138,6 +141,14 @@
             this.tableSubstitution.SetRowSpan(this.clbScope, 2);
             this.clbScope.Size = new System.Drawing.Size(463, 105);
             this.clbScope.TabIndex = 5;
+            // 
+            // chkIsRegex
+            // 
+            this.chkIsRegex.AutoSize = true;
+            this.chkIsRegex.Name = "chkIsRegex";
+            this.chkIsRegex.TabIndex = 6;
+            this.chkIsRegex.Text = "Search for is a regular expression";
+            this.chkIsRegex.UseVisualStyleBackColor = true;
             // 
             // lblScope
             // 
@@ -233,5 +244,6 @@
         private System.Windows.Forms.TextBox txtReplaceWith;
         private System.Windows.Forms.Label lblReplaceWith;
         private System.Windows.Forms.CheckedListBox clbScope;
+        private System.Windows.Forms.CheckBox chkIsRegex;
     }
 }

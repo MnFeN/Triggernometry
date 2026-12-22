@@ -127,7 +127,8 @@ namespace Triggernometry.UI.Forms
             {
                 SearchFor = sub.SearchFor,
                 ReplaceWith = sub.ReplaceWith,
-                Scope = sub.Scope
+                Scope = sub.Scope,
+                IsRegex = sub.IsRegex
             }).ToList();
             subs.Sort();
             dgvSubstitutions.RowCount = cfg.Substitutions.Count;
@@ -984,7 +985,7 @@ namespace Triggernometry.UI.Forms
             switch (e.ColumnIndex)
             {
                 case 0:
-                    e.Value = sub.SearchFor;
+                    e.Value = sub.IsRegex ? "[regex] " + sub.SearchFor : sub.SearchFor;
                     break;
                 case 1:
                     e.Value = sub.ReplaceWith;

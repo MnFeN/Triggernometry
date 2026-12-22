@@ -5,6 +5,7 @@ using System.Data;
 using System.Drawing;
 using System.Linq;
 using System.Text;
+using System.Text.RegularExpressions;
 using System.Threading.Tasks;
 using System.Windows.Forms;
 using Triggernometry.Core;
@@ -21,6 +22,7 @@ namespace Triggernometry.UI.Forms
             InitializeComponent();
             RestoredSavedDimensions();
             Shown += SubstitutionForm_Shown;
+            FormClosing += SubstitutionForm_FormClosing;
         }
 
         private void SubstitutionForm_Shown(object sender, EventArgs e)
@@ -35,11 +37,13 @@ namespace Triggernometry.UI.Forms
                 txtReplaceWith.Text = "";
                 txtSearchFor.Text = "";
                 clbScope.ClearSelected();
+                chkIsRegex.Checked = false;
             }
             else
             {
                 txtReplaceWith.Text = sub.ReplaceWith;
                 txtSearchFor.Text = sub.SearchFor;
+                chkIsRegex.Checked = sub.IsRegex;
                 if ((sub.Scope & Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup) == Configuration.Substitution.SubstitutionScopeEnum.CaptureGroup)
                 {
                     clbScope.SetItemChecked(0, true);
@@ -63,6 +67,7 @@ namespace Triggernometry.UI.Forms
         {
             sub.ReplaceWith = txtReplaceWith.Text;
             sub.SearchFor = txtSearchFor.Text;
+            sub.IsRegex = chkIsRegex.Checked;
             Configuration.Substitution.SubstitutionScopeEnum scope = 0;
             if (clbScope.GetItemChecked(0) == true)
             {
@@ -81,6 +86,23 @@ namespace Triggernometry.UI.Forms
                 scope |= Configuration.Substitution.SubstitutionScopeEnum.TextToSpeech;
             }
             sub.Scope = scope;
+        }
+
+        private void SubstitutionForm_FormClosing(object sender, FormClosingEventArgs e)
+        {
+            if (DialogResult != DialogResult.OK || !chkIsRegex.Checked)
+            {
+                return;
+            }
+            try
+            {
+                new Regex(txtSearchFor.Text);
+            }
+            catch (ArgumentException ex)
+            {
+                MessageBox.Show(this, ex.Message, Text, MessageBoxButtons.OK, MessageBoxIcon.Warning);
+                e.Cancel = true;
+            }
         }
 
         private void txtSearchFor_TextChanged(object sender, EventArgs e)

@@ -2164,6 +2164,7 @@
     <TranslationEntry Key="SubstitutionForm" Translation="替换项表单" />
     <TranslationEntry Key="SubstitutionForm/btnCancel" Translation="取消" />
     <TranslationEntry Key="SubstitutionForm/btnOk" Translation="确定" />
+    <TranslationEntry Key="SubstitutionForm/chkIsRegex" Translation="将搜索内容视为正则表达式" />
     <TranslationEntry Key="SubstitutionForm/clbScope[All numeric expressions]" Translation="全部数值表达式" />
     <TranslationEntry Key="SubstitutionForm/clbScope[All string expressions]" Translation="全部文本表达式" />
     <TranslationEntry Key="SubstitutionForm/clbScope[Regular expression capture group results]" Translation="正则表达式捕获组的结果" />
