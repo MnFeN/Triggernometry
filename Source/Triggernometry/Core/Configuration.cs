@@ -1,10 +1,13 @@
 ﻿using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Drawing;
 using System.Globalization;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Text.RegularExpressions;
 using System.Windows.Forms;
 using System.Xml.Serialization;
 using Triggernometry.Core.Actions;
@@ -344,9 +347,35 @@ namespace Triggernometry.Core
             [XmlAttribute]
             public SubstitutionScopeEnum Scope { get; set; }
 
+            /// <summary> Disabled substitutions stay in the list but are skipped. Only written to the config when false. </summary>
+            [XmlAttribute]
+            [DefaultValue(true)]
+            public bool Enabled { get; set; } = true;
+
+            /// <summary> Treat SearchFor as a regular expression. Only written to the config when true. </summary>
+            [XmlAttribute]
+            [DefaultValue(false)]
+            public bool IsRegex { get; set; }
+
+            private static readonly ConcurrentDictionary<string, Regex> _regexCache = new ConcurrentDictionary<string, Regex>();
+
             public string Replace(string input)
             {
-                return input.Replace(SearchFor, ReplaceWith);
+                if (!IsRegex)
+                {
+                    return input.Replace(SearchFor, ReplaceWith);
+                }
+                try
+                {
+                    Regex rx = _regexCache.GetOrAdd(SearchFor,
+                        pattern => new Regex(pattern, RegexOptions.Compiled, TimeSpan.FromMilliseconds(200)));
+                    return rx.Replace(input, ReplaceWith ?? "");
+                }
+                catch (Exception ex) when (ex is ArgumentException || ex is RegexMatchTimeoutException)
+                {
+                    // Invalid or runaway pattern: keep the original text.
+                    return input;
+                }
             }
 
             public int CompareTo(object obj)
@@ -370,7 +399,7 @@ namespace Triggernometry.Core
         {
             foreach (Substitution rep in Substitutions)
             {
-                if ((rep.Scope & scope) == scope)
+                if (rep.Enabled && (rep.Scope & scope) == scope)
                 {
                     input = rep.Replace(input);
                 }
